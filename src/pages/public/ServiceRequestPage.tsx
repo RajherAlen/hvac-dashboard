@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { CheckCircle2, Phone, Wind } from 'lucide-react';
+import { CheckCircle2, Phone } from 'lucide-react';
 import { useSubmitServiceRequest, type PublicRequestInput } from '../../hooks/useServiceRequests';
 import { PUBLIC_DEVICE_OPTIONS, REQUEST_KIND_LABEL } from '../../lib/requests';
 import { errorMessage } from '../../lib/errors';
@@ -61,8 +61,9 @@ export function ServiceRequestPage() {
       <header className="bg-gradient-to-br from-slate-900 to-slate-800 text-white">
         <div className="max-w-xl mx-auto px-4 pt-8 pb-10 sm:pt-10">
           <div className="flex items-center gap-3">
-            <div className="inline-flex items-center justify-center w-11 h-11 bg-blue-600 rounded-xl shadow-lg shrink-0">
-              <Wind size={22} aria-hidden="true" />
+            {/* Logo ima široke rubove – blago uvećan da znak ispuni pločicu */}
+            <div className="w-16 h-16 rounded-2xl bg-[#f3f3f3] shadow-lg shrink-0 overflow-hidden">
+              <img src="/thermo-vent-logo.jpg" alt="Thermo-Vent" width={64} height={64} className="w-full h-full object-cover scale-[1.3]" />
             </div>
             {COMPANY_NAME && <p className="font-semibold text-lg leading-tight">{COMPANY_NAME}</p>}
           </div>
