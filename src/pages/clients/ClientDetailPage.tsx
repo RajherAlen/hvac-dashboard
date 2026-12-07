@@ -10,11 +10,7 @@ import {
   useClientDirectory, useDeviceServiceStatus, useSiteLogs, useWorkLogDevices, useSetEntityFlags,
 } from '../../hooks/useClients';
 import { useAuth } from '../../hooks/useAuth';
-import { usePeriod } from '../../hooks/usePeriod';
 import { useDocumentTitle } from '../../hooks/useDocumentTitle';
-import { ViewToggle, PeriodStepper } from '../../components/PeriodNav';
-import { Field } from '../../components/ui/form';
-import { DatePicker } from '../../components/ui/DatePicker';
 import { ConfirmDialog } from '../../components/ui/ConfirmDialog';
 import { DeviceNameplate } from '../../components/clients/DeviceNameplate';
 import { DeviceDetailDialog } from '../../components/clients/DeviceDetailDialog';
@@ -23,12 +19,15 @@ import { MergeDialog } from '../../components/clients/MergeDialog';
 import { ModuleNotEnabled } from '../../components/clients/ModuleNotEnabled';
 import { WorkLogForm } from '../../components/WorkLogForm';
 import { CLIENT_KIND_LABEL, deviceKindLabel, mapsUrl, siteAddress } from '../../lib/clients';
-import { capitalize, formatDayLong } from '../../lib/format-date';
+import { capitalize, formatDay, formatDayLong } from '../../lib/format-date';
 import { formatHours, initials, pluralHr, todayISO } from '../../lib/utils';
 import { sumHours } from '../../lib/period';
 import { errorMessage } from '../../lib/errors';
 import { exportClientPdf, reportExport } from '../../lib/exportPdf';
 import type { Device, Site } from '../../types';
+
+/** Stranica klijenta uvijek prikazuje cijelu povijest posjeta – bez filtera razdoblja. */
+const ALL_HISTORY_START = '2000-01-01';
 
 export function ClientDetailPage() {
   const { id } = useParams<{ id: string }>();
@@ -40,12 +39,11 @@ export function ClientDetailPage() {
   const client = dir.clients.find(c => c.id === id);
   useDocumentTitle(client?.name ?? (dir.isLoading ? null : 'Klijent nije pronađen'));
 
-  const period = usePeriod('month');
   const [showArchived, setShowArchived] = useState(false);
   const sites = (client?.sites ?? []).filter(s => showArchived || !s.archived_at);
   const siteIds = (client?.sites ?? []).map(s => s.id);
   const { data: service = {} } = useDeviceServiceStatus(dir.enabled && !!client);
-  const { data: logs = [], isLoading: logsLoading } = useSiteLogs(siteIds, period.start, period.end);
+  const { data: logs = [], isLoading: logsLoading } = useSiteLogs(siteIds, ALL_HISTORY_START, today);
   const { data: logDevices = {} } = useWorkLogDevices(logs.map(l => l.id));
 
   const flags = useSetEntityFlags();
@@ -152,8 +150,8 @@ export function ClientDetailPage() {
               </button>
             )}
             <button type="button" disabled={logsLoading}
-              onClick={() => reportExport(exportClientPdf(client, logs, period.label, logDevices))}
-              aria-label={`Izvezi PDF za klijenta ${client.name}, ${period.label}`}
+              onClick={() => reportExport(exportClientPdf(client, logs, 'Sva povijest', logDevices))}
+              aria-label={`Izvezi PDF za klijenta ${client.name}`}
               className="inline-flex items-center justify-center gap-1.5 min-h-11 sm:min-h-0 px-3 py-2 text-sm font-medium text-slate-700 bg-white border border-slate-300 hover:bg-slate-50 disabled:opacity-50 rounded-lg">
               <Download size={15} aria-hidden="true" /> <span className="hidden sm:inline">PDF</span>
             </button>
@@ -189,20 +187,6 @@ export function ClientDetailPage() {
             )}
           </div>
         </div>
-      </div>
-
-      {/* Period + brojke */}
-      <div className="bg-white rounded-2xl border border-slate-200 shadow-sm px-4 py-3 sm:px-5 flex flex-wrap items-center gap-2 sm:gap-3">
-        <ViewToggle period={period} views={['week', 'month', 'custom']} />
-        {period.view === 'custom' ? (
-          <div className="grid grid-cols-2 gap-2 w-full sm:w-auto">
-            <Field label="Od" className="[&_label]:text-xs [&_label]:mb-0.5">{p => <DatePicker {...p} size="sm" value={period.start} max={period.end} onChange={v => period.setCustomRange(v, period.end)} />}</Field>
-            <Field label="Do" className="[&_label]:text-xs [&_label]:mb-0.5">{p => <DatePicker {...p} size="sm" value={period.end} min={period.start} max={today} onChange={v => period.setCustomRange(period.start, v)} />}</Field>
-          </div>
-        ) : <PeriodStepper period={period} />}
-        <p className="w-full sm:w-auto sm:ml-auto text-sm text-slate-700">
-          {logsLoading ? 'Učitavanje…' : <><strong className="tabular-nums">{formatHours(sumHours(logs))}</strong> u {visits} {pluralHr(visits, 'posjetu', 'posjeta', 'posjeta')}{techs > 0 && <>, {techs} {pluralHr(techs, 'tehničar', 'tehničara', 'tehničara')}</>}</>}
-        </p>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] gap-4 sm:gap-5 items-start">
@@ -290,13 +274,19 @@ export function ClientDetailPage() {
         <section aria-labelledby="visits-title" className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
           <div className="px-4 sm:px-5 py-3.5 border-b border-slate-100">
             <h2 id="visits-title" className="text-sm font-semibold text-slate-800">Povijest posjeta</h2>
-            <p className="text-xs text-slate-600 mt-0.5">{period.label}</p>
+            {!logsLoading && logs.length > 0 && (
+              <p className="text-xs text-slate-600 mt-0.5">
+                <strong className="tabular-nums text-slate-800">{formatHours(sumHours(logs))}</strong> u {visits} {pluralHr(visits, 'posjetu', 'posjeta', 'posjeta')}
+                {techs > 0 && <>, {techs} {pluralHr(techs, 'tehničar', 'tehničara', 'tehničara')}</>}
+                {' · '}od {formatDay(byDate[byDate.length - 1][0])}
+              </p>
+            )}
           </div>
           <div className="p-4 sm:p-5">
             {logsLoading ? (
               <div className="space-y-3" aria-busy="true">{[0, 1, 2].map(i => <div key={i} className="h-16 bg-slate-100 rounded-xl animate-pulse" />)}</div>
             ) : byDate.length === 0 ? (
-              <p className="text-sm text-slate-600 py-6 text-center">U ovom periodu nije bilo posjeta.</p>
+              <p className="text-sm text-slate-600 py-6 text-center">Klijent još nema evidentiranih posjeta.</p>
             ) : (
               <ol className="space-y-4">
                 {byDate.map(([date, dayLogs]) => (

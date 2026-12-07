@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useLayoutEffect, useState } from 'react';
 import { DropdownMenu } from 'radix-ui';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
@@ -59,6 +59,25 @@ export function AdminEmployeeDetailPage() {
   const isActiveToday = todayHours > 0;
   const chartGroupBy = period.days.length > 31 ? 'week' : 'day';
 
+  // Kartica povijesti: na desktopu seže najviše do dna vidljivog dijela stranice, ostatak se skrola unutar nje
+  const [historyEl, setHistoryEl] = useState<HTMLElement | null>(null);
+  const [historyMaxH, setHistoryMaxH] = useState<number>();
+  useLayoutEffect(() => {
+    const main = document.getElementById('main');
+    if (!historyEl || !main) return;
+    const desktop = window.matchMedia('(min-width: 1024px)');
+    const update = () => {
+      if (!desktop.matches) { setHistoryMaxH(undefined); return; }
+      const top = historyEl.getBoundingClientRect().top - main.getBoundingClientRect().top + main.scrollTop;
+      setHistoryMaxH(Math.max(320, Math.floor(main.clientHeight - top - 24)));
+    };
+    update();
+    const ro = new ResizeObserver(update);
+    ro.observe(main);
+    if (main.firstElementChild) ro.observe(main.firstElementChild);
+    return () => ro.disconnect();
+  }, [historyEl]);
+
   const handleDelete = async () => {
     if (!id || !employee) return;
     await deleteEmployee.mutateAsync(id);
@@ -76,7 +95,7 @@ export function AdminEmployeeDetailPage() {
 
   const handleExport = () => {
     if (!employee) return;
-    reportExport(exportEmployeePdf(logs, employee, period.label));
+    reportExport(exportEmployeePdf(logs, employee, period.label, { days: period.days, cal }));
   };
 
   // ── Učitavanje / nije pronađen ────────────────────────────────────────
@@ -283,8 +302,13 @@ export function AdminEmployeeDetailPage() {
           onBucketClick={setOpenBucket}
         />
 
-        <section className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden" aria-labelledby="history-title">
-          <div className="px-4 sm:px-5 py-3.5 border-b border-slate-100 flex items-center justify-between gap-3">
+        <section
+          ref={setHistoryEl}
+          style={{ maxHeight: historyMaxH }}
+          className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden flex flex-col"
+          aria-labelledby="history-title"
+        >
+          <div className="px-4 sm:px-5 py-3.5 border-b border-slate-100 flex items-center justify-between gap-3 shrink-0">
             <div className="min-w-0">
               <h2 id="history-title" className="text-sm font-semibold text-slate-800">Povijest radnih sati</h2>
               <p className="text-xs text-slate-600 mt-0.5">{period.label}</p>
@@ -293,7 +317,7 @@ export function AdminEmployeeDetailPage() {
               {logs.length} {pluralHr(logs.length, 'unos', 'unosa', 'unosa')}
             </span>
           </div>
-          <div className="p-4 sm:p-5">
+          <div className="p-4 sm:p-5 min-h-0 overflow-y-auto overscroll-contain">
             {logsLoading ? (
               <div className="space-y-3" aria-busy="true">
                 {[0, 1, 2].map(i => <div key={i} className="h-20 bg-slate-100 rounded-xl animate-pulse" />)}

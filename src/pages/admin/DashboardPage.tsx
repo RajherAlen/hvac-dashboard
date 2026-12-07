@@ -184,6 +184,7 @@ export function AdminDashboardPage() {
             <ExportMenu
               compact
               {...{ periodLogs, monthLogs, employees, periodLabel, monthLabel, showMonth: view === 'week' }}
+              calendar={{ days: periodDays, cal }}
             />
           </div>
         </div>
@@ -191,7 +192,8 @@ export function AdminDashboardPage() {
           <ViewToggle period={period} views={['week', 'month']} />
           <PeriodStepper period={period} />
           <div className="hidden lg:block">
-            <ExportMenu {...{ periodLogs, monthLogs, employees, periodLabel, monthLabel, showMonth: view === 'week' }} />
+            <ExportMenu {...{ periodLogs, monthLogs, employees, periodLabel, monthLabel, showMonth: view === 'week' }}
+              calendar={{ days: periodDays, cal }} />
           </div>
         </div>
       </div>
@@ -265,7 +267,7 @@ export function AdminDashboardPage() {
         maxBarSize={56}
       />
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-3 sm:gap-4 items-start">
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-3 sm:gap-4 items-start lg:items-stretch">
         <section className="lg:col-span-2 bg-white rounded-xl border border-slate-200 shadow-sm p-4 sm:p-5 min-w-0" aria-labelledby="matrix-title">
           <div className="flex flex-wrap items-baseline justify-between gap-2 mb-3">
             <h2 id="matrix-title" className="text-sm font-semibold text-slate-800">
@@ -304,6 +306,8 @@ export function AdminDashboardPage() {
           )}
         </section>
 
+        {/* Visinu reda određuje lijeva kartica; "Danas" je na lg apsolutno razvučen preko stupca i scrolla se iznutra */}
+        <div className="relative lg:min-h-80">
         <TodayPanel
           todayLogs={todayLogs}
           loading={todayLoading || employeesLoading}
@@ -320,6 +324,7 @@ export function AdminDashboardPage() {
           colors={colors}
           employeeHref={employeeHref}
         />
+        </div>
       </div>
 
       {openBucket && (
@@ -395,11 +400,13 @@ function TodayPanel({ todayLogs, loading, latestLog, missing, absent, cal, prevD
     recentLogs.filter(l => l.employee_id === emp && l.log_date === day).reduce((t, l) => t + Number(l.hours_worked), 0);
 
   return (
-    <section className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden" aria-labelledby="today-title">
-      <div className="px-4 sm:px-5 pt-4 pb-3">
+    // Na širokom ekranu visina = visina susjedne kartice: zaglavlje stoji, sadržaj se scrolla unutar kartice
+    <section className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden flex flex-col lg:absolute lg:inset-0" aria-labelledby="today-title">
+      <div className="px-4 sm:px-5 pt-4 pb-3 shrink-0">
         <h2 id="today-title" className="text-sm font-semibold text-slate-800">Danas</h2>
         <p className="text-xs text-slate-600 mt-0.5">{capitalize(formatDayLong(new Date()))}</p>
       </div>
+      <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain">
 
       {loading ? (
         <div className="px-4 sm:px-5 pb-4 space-y-3" aria-busy="true">
@@ -531,6 +538,7 @@ function TodayPanel({ todayLogs, loading, latestLog, missing, absent, cal, prevD
           )}
         </>
       )}
+      </div>
     </section>
   );
 }
@@ -579,10 +587,12 @@ type Logs = Parameters<typeof exportDashboardPdf>[0];
 type Employees = Parameters<typeof exportDashboardPdf>[1];
 
 function ExportMenu({
-  periodLogs, monthLogs, employees, periodLabel, monthLabel, showMonth, compact,
+  periodLogs, monthLogs, employees, periodLabel, monthLabel, showMonth, compact, calendar,
 }: {
   periodLogs: Logs; monthLogs: Logs; employees: Employees;
   periodLabel: string; monthLabel: string; showMonth: boolean; compact?: boolean;
+  /** Dani perioda + radni kalendar – odsutnosti i praznici u izvješću zaposlenika */
+  calendar: { days: string[]; cal: WorkCalendar };
 }) {
   const itemCls =
     'flex items-start gap-3 w-full px-3 py-2.5 min-h-11 rounded-lg text-left text-sm text-slate-800 outline-none cursor-pointer data-[highlighted]:bg-slate-100';
@@ -630,7 +640,7 @@ function ExportMenu({
                     <DropdownMenu.Item
                       key={emp.id}
                       className={itemCls}
-                      onSelect={() => reportExport(exportEmployeePdf(periodLogs, emp, periodLabel))}
+                      onSelect={() => reportExport(exportEmployeePdf(periodLogs, emp, periodLabel, calendar))}
                     >
                       {emp.full_name}
                     </DropdownMenu.Item>

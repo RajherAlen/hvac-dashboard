@@ -18,10 +18,14 @@ export interface Period {
   /** Period sadrži današnji dan → nema "sljedećeg" ni gumba "Danas". */
   isCurrent: boolean;
   canGoNext: boolean;
+  /** Zadnji dan koji se smije odabrati (undefined = budućnost dopuštena). */
+  max?: string;
   setView: (v: PeriodView) => void;
   shift: (delta: 1 | -1) => void;
   goToday: () => void;
   setCustomRange: (from: string, to: string) => void;
+  /** Skok na tjedan/mjesec koji sadrži zadani dan (yyyy-MM-dd). */
+  goTo: (day: string) => void;
 }
 
 const MONTH_FMT = 'yyyy-MM';
@@ -101,10 +105,15 @@ export function usePeriod(
 
   const goToday = useCallback(() => update({ date: null }), [update]);
   const setCustomRange = useCallback((from: string, to: string) => update({ view: 'custom', from, to }), [update]);
+  const goTo = useCallback((day: string) => {
+    if (view === 'custom') return;
+    update({ view, date: view === 'month' ? day.slice(0, 7) : day });
+  }, [view, update]);
 
   return {
     view, start, end, days, label, isCurrent,
     canGoNext: view !== 'custom' && (allowFuture || end < today),
-    setView, shift, goToday, setCustomRange,
+    max: allowFuture ? undefined : today,
+    setView, shift, goToday, setCustomRange, goTo,
   };
 }

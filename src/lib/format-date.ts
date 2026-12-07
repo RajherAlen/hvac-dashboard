@@ -83,6 +83,11 @@ export function formatWeekdayShort(input: DateInput): string {
 }
 
 /** studeni 2026. */
+/** Naziv mjeseca (nominativ), 0 = siječanj. */
+export function monthName(index: number): string {
+  return MONTHS_NOM[index];
+}
+
 export function formatMonth(input: DateInput): string {
   const d = toDate(input);
   return `${MONTHS_NOM[d.getMonth()]} ${d.getFullYear()}.`;

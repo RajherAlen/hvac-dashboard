@@ -4,10 +4,11 @@ import { DayPicker } from 'react-day-picker';
 import { hr } from 'react-day-picker/locale/hr';
 import 'react-day-picker/style.css';
 import { Calendar } from 'lucide-react';
-import { parseISO, subDays } from 'date-fns';
+import { addYears, parseISO, subDays } from 'date-fns';
 import { formatDayLong, toISODate } from '../../lib/format-date';
 import { todayISO } from '../../lib/utils';
 import { inputClass } from './styles';
+import { CalendarDropdown } from './CalendarDropdown';
 import type { FieldControlProps } from './form';
 
 interface DatePickerProps extends Partial<FieldControlProps> {
@@ -75,6 +76,10 @@ export function DatePicker({
             weekStartsOn={1}
             selected={selected}
             defaultMonth={selected}
+            captionLayout="dropdown"
+            components={{ Dropdown: CalendarDropdown }}
+            startMonth={min ? parseISO(min) : new Date(2015, 0)}
+            endMonth={max ? parseISO(max) : addYears(new Date(), 2)}
             onSelect={d => d && pick(toISODate(d))}
             disabled={[
               ...(min ? [{ before: parseISO(min) }] : []),

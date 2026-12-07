@@ -35,7 +35,9 @@ export function AppShell() {
   const openWhatsNew = whatsNewAvailable ? () => { setSidebarOpen(false); setWhatsNewManual(true); } : undefined;
 
   return (
-    <div className="flex h-screen h-dvh overflow-hidden bg-slate-50">
+    // `relative`: apsolutno pozicionirani potomci (npr. sr-only) inače bježe iz overflow-hidden
+    // ljuske i produžuju <body> → drugi scrollbar i prazan prostor ispod aplikacije.
+    <div className="relative flex h-screen h-dvh overflow-hidden bg-slate-50">
       <a
         href="#main"
         className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[100] focus:px-3 focus:py-2 focus:bg-white focus:text-blue-700 focus:rounded-lg focus:shadow"

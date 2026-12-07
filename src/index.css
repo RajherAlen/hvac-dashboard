@@ -98,6 +98,24 @@
 .rdp-hvac .rdp-disabled {
   opacity: 0.35;
 }
+/* Padajući mjesec/godina u zaglavlju kalendara (CalendarDropdown) */
+.rdp-hvac .rdp-dropdowns {
+  gap: 6px;
+}
+.rdp-hvac .rdp-month_caption {
+  height: auto;
+  min-height: var(--rdp-nav-height);
+}
+/* Trenutno odabrani tjedan u PeriodStepperu */
+.rdp-hvac .rdp-in-week .rdp-day_button {
+  background: var(--rdp-accent-background-color);
+  color: #1e3a8a;
+  font-weight: 600;
+}
+.rdp-hvac .rdp-week_number {
+  color: #94a3b8;
+  font-size: 11px;
+}
 /* Odsutnosti: praznik prigušen, postojeća odsutnost šrafirana */
 .rdp-absence .rdp-holiday:not(.rdp-selected) .rdp-day_button {
   color: #64748b;
